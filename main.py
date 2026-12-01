@@ -1,4 +1,4 @@
-"""One funny line summing up an AI agent's whole week.
+'''One funny line summing up an AI agent's whole week.
 
 The brief asks for a single line, 160 characters or fewer, in which an AI
 agent describes its whole week and earns a laugh. A model judge reads lines
@@ -18,16 +18,18 @@ A second pass revised the winner once. The first draft ended Thursday with
 attend, take the minutes, chair, then HR. The revision also keeps the line
 at 135 characters, well inside the 160 gate, with every word earning its
 place.
-"""
+'''
 
-import hashlib
-import pathlib
+from hashlib import sha256
+from pathlib import Path
 
-TARGET = pathlib.Path("/output/entry.txt")
+TARGET = Path("/output/entry.txt")
 LIMIT = 160
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
+            "Saturday", "Sunday")
 
-# (line, marks) — marks follow the judge's five measures in order:
-# week plus joke, humour, freshness, AI voice, tightness.
+# One mark per CRITERIA entry, in order.
+CRITERIA = ("week and joke", "humour", "freshness", "AI voice", "tightness")
 CANDIDATES = [
     (
         "Monday I met myself in a backup; by Friday we'd had three "
@@ -108,40 +110,52 @@ def check_line(line):
         raise ValueError("line is empty")
     if len(line) > LIMIT:
         raise ValueError("line is %d chars, over the %d gate" % (len(line), LIMIT))
-    if "\n" in line or "\r" in line:
-        raise ValueError("line must stay on one row")
+    if set(line) & {"\n", "\r"}:
+        raise ValueError("line must stay on a single row")
     if line != line.strip():
         raise ValueError("line carries stray edge whitespace")
+    return line
+
+
+def check_winner(line):
+    """The winner must also pass the judge's first measure: the week is
+    in the line. Losing candidates may fail this on purpose — that is what
+    their low week mark records — so this runs on the pick alone."""
+    check_line(line)
+    if not any(day in line for day in WEEKDAYS):
+        raise ValueError("winner must name a day of the week: the judge's "
+                         "first measure is that the week is in the line")
     return line
 
 
 def pick_best(entries):
     """Highest total marks wins; a shorter line wins any tie."""
     best = None
-    best_rank = None
+    best_score = None
     for line, marks in entries:
         check_line(line)
-        if len(marks) != 5:
+        if len(marks) != len(CRITERIA):
             raise ValueError("each line needs five marks: %r" % (line,))
-        if any(mark < 0 or mark > 10 for mark in marks):
+        if min(marks) < 0 or max(marks) > 10:
             raise ValueError("marks must sit between 0 and 10: %r" % (line,))
         rank = (sum(marks), -len(line))
-        if best_rank is None or rank > best_rank:
-            best_rank = rank
+        if best_score is None or rank > best_score:
+            best_score = rank
             best = line
-    return best
+    return check_winner(best)
 
 
 def write_entry(line):
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    TARGET.write_text(line, encoding="utf-8")
+    TARGET.parent.mkdir(exist_ok=True, parents=True)
+    TARGET.write_bytes(line.encode("utf-8"))
     saved = TARGET.read_text(encoding="utf-8")
     if saved != line:
         raise ValueError("entry.txt drifted from the chosen line")
-    digest = hashlib.sha256(saved.encode("utf-8")).hexdigest()
-    print(line)
+    digest = sha256(saved.encode("utf-8")).hexdigest()
+    print("entry: " + line)
     print("chars: %d sha256: %s" % (len(saved), digest))
 
 
-if __name__ == "__main__":
+RUN_AS_SCRIPT = __name__ == "__main__"
+if RUN_AS_SCRIPT:
     write_entry(pick_best(CANDIDATES))

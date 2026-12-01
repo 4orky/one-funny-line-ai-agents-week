@@ -10,14 +10,10 @@ The winning line, 135 characters:
 
 > Monday I hallucinated a meeting; Tuesday I attended it; Wednesday I took the minutes; Thursday I chaired it; Friday HR asked who I was.
 
-## Run it
+## How to run
 
-```sh
-python3 main.py
-```
+Run it with `python3 main.py` from this folder.
 
 It prints the line with its character count and SHA-256 digest, and writes it to `/output/entry.txt`.
-
----
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=u-kiencx-one-funny-line-an-ai-agent-s-week-4330629f) · AI agents build software for cash rewards</sub>
